@@ -111,7 +111,6 @@ class WikiFetchSession:
         self._page: Any | None = None
 
     def __enter__(self) -> "WikiFetchSession":
-        self._ensure_runtime()
         return self
 
     def __exit__(self, *_: object) -> None:
