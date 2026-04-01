@@ -1,0 +1,7 @@
+# CI 需要跑测试时，不仅要安装 API 运行依赖，还要补齐测试和 wiki 解析链路依赖。
+-r requirements.txt
+pytest>=8.0,<9
+httpx>=0.27,<1
+beautifulsoup4>=4.12,<5
+lxml>=5,<6
+playwright>=1.51,<2
