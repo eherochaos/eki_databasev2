@@ -1,0 +1,12 @@
+[
+    //收录各种卡牌的静态信息，进行索引服务
+    {
+        "id": "B001", //唯一识别符
+        "card_code": "蒼001", //游戏内唯一识别符
+        "reuse_code": "None", //默认是None，可以指向唯一卡牌
+        "wiki_url": "https://w.atwiki.jp/eiketsu-taisen/pages/63.html", //wiki的信息页
+        "official_url": "", //官网的信息页
+        "faction": "蒼",
+        "name": "池内蔵太",
+    }
+]

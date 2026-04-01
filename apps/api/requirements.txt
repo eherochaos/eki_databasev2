@@ -1,0 +1,6 @@
+# 目录 API 的最小运行依赖。
+# 这里刻意不把 wiki 抓取链路的 playwright / beautifulsoup4 放进来，
+# 因为当前页面只需要读取 sqlite 目录数据，不需要抓取能力。
+fastapi>=0.116,<1
+uvicorn>=0.35,<1
+json5>=0.12,<1

@@ -1,0 +1,15 @@
+<svg width="640" height="480" viewBox="0 0 640 480" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="640" height="480" rx="32" fill="#7C2D12"/>
+  <rect x="28" y="28" width="584" height="424" rx="28" fill="url(#bg)"/>
+  <circle cx="320" cy="162" r="74" fill="#FFF7ED" fill-opacity="0.94"/>
+  <path d="M204 376C220 278 276 232 320 232C364 232 420 278 436 376" fill="#FFEDD5"/>
+  <path d="M278 120C300 92 352 92 382 122C402 144 402 186 376 202C354 184 333 174 304 176C282 178 260 188 244 202C234 184 240 142 278 120Z" fill="#7C2D12"/>
+  <text x="56" y="410" fill="#FFF7ED" font-size="42" font-family="Microsoft YaHei, sans-serif" font-weight="700">赵云</text>
+  <text x="58" y="446" fill="#FED7AA" font-size="20" font-family="Microsoft YaHei, sans-serif">SHU / RIDER</text>
+  <defs>
+    <linearGradient id="bg" x1="62" y1="58" x2="586" y2="430" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FB923C"/>
+      <stop offset="1" stop-color="#C2410C"/>
+    </linearGradient>
+  </defs>
+</svg>

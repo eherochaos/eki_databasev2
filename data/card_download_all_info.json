@@ -1,0 +1,8 @@
+[
+    //收录各种卡牌的静态信息，进行索引服务
+    //从网站上获取更新的卡牌数，数量不对。就会更新card_download_info
+    {
+        "cur_official_card_num": 0, //当前已收录的官网数据
+        'cur_wiki_card_num': 0, //当前已收录的wiki数据
+    }
+]

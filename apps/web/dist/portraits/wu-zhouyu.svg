@@ -1,0 +1,15 @@
+<svg width="640" height="480" viewBox="0 0 640 480" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="640" height="480" rx="32" fill="#052E2B"/>
+  <rect x="28" y="28" width="584" height="424" rx="28" fill="url(#bg)"/>
+  <circle cx="320" cy="160" r="74" fill="#F0FDFA" fill-opacity="0.94"/>
+  <path d="M206 376C222 286 276 232 320 232C364 232 418 286 434 376" fill="#CCFBF1"/>
+  <path d="M254 124C284 90 356 88 388 126C406 148 400 190 378 206C352 184 322 174 292 178C270 182 252 190 238 200C228 186 226 154 254 124Z" fill="#115E59"/>
+  <text x="56" y="410" fill="#F0FDFA" font-size="42" font-family="Microsoft YaHei, sans-serif" font-weight="700">周瑜</text>
+  <text x="58" y="446" fill="#99F6E4" font-size="20" font-family="Microsoft YaHei, sans-serif">WU / ARCHER</text>
+  <defs>
+    <linearGradient id="bg" x1="58" y1="58" x2="584" y2="430" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#0F766E"/>
+    </linearGradient>
+  </defs>
+</svg>
