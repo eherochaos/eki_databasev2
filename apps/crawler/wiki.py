@@ -9,9 +9,17 @@ from typing import Any, Callable, Iterable
 from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup, Tag
-from playwright.sync_api import Error as PlaywrightError
-from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
-from playwright.sync_api import sync_playwright
+
+try:
+    from playwright.sync_api import Error as PlaywrightError
+    from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    # 让仅做 HTML 解析和单元测试的环境不必强依赖 Playwright。
+    # 真正执行抓取时，再给出清晰的缺失依赖提示。
+    PlaywrightError = RuntimeError
+    PlaywrightTimeoutError = TimeoutError
+    sync_playwright = None
 
 
 WIKI_BASE_URL = "https://w.atwiki.jp"
@@ -76,6 +84,10 @@ class WikiDetailRecord:
 
 class RetryableWikiFetchError(RuntimeError):
     """Temporary wiki fetch error that can be retried safely."""
+
+
+class MissingPlaywrightDependencyError(RuntimeError):
+    """Raised when wiki fetching is requested without Playwright installed."""
 
 
 class WikiFetchSession:
@@ -149,6 +161,10 @@ class WikiFetchSession:
     def _ensure_runtime(self) -> None:
         if self._context is not None:
             return
+        if sync_playwright is None:
+            raise MissingPlaywrightDependencyError(
+                "wiki 抓取需要额外安装 playwright；当前环境仅具备解析能力。"
+            )
 
         self._playwright_cm = sync_playwright()
         self._playwright = self._playwright_cm.__enter__()
