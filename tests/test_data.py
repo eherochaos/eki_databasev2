@@ -126,6 +126,76 @@ class CardDatabaseTestCase(unittest.TestCase):
             self.assertEqual(row["change_type"], "updated")
             self.assertIn("strength", row["changed_fields_json"])
 
+    def test_sync_official_base_rolls_back_partial_writes_after_failure(self) -> None:
+        first_body, first_base_data = build_official_base_data(strength=3)
+        second_body, second_base_data = build_official_base_data(strength=5)
+
+        with TemporaryDirectory() as temp_dir:
+            database = CardDatabase(Path(temp_dir))
+            with patch(
+                "apps.api.data.fetch_official_base_payload",
+                return_value=(first_body, first_base_data),
+            ):
+                database.sync_official_base()
+
+            with patch(
+                "apps.api.data.fetch_official_base_payload",
+                return_value=(second_body, second_base_data),
+            ), patch(
+                "apps.api.data._load_legacy_overrides",
+                side_effect=RuntimeError("legacy overrides broken"),
+            ):
+                with self.assertRaises(RuntimeError):
+                    database.sync_official_base()
+
+            with database._connect() as connection:
+                failed_run = connection.execute(
+                    """
+                    SELECT rowid, run_id, status, summary_json
+                    FROM sync_runs
+                    WHERE source = 'official'
+                    ORDER BY started_at DESC, rowid DESC
+                    LIMIT 1
+                    """
+                ).fetchone()
+                official_strength = connection.execute(
+                    """
+                    SELECT strength
+                    FROM official_cards
+                    WHERE card_code = '蒼001'
+                    """
+                ).fetchone()["strength"]
+                merged_strength = connection.execute(
+                    """
+                    SELECT strength
+                    FROM cards
+                    WHERE card_code = '蒼001'
+                    """
+                ).fetchone()["strength"]
+                failed_change_count = connection.execute(
+                    """
+                    SELECT COUNT(*)
+                    FROM card_changes
+                    WHERE run_id = ?
+                    """,
+                    (failed_run["run_id"],),
+                ).fetchone()[0]
+                failed_snapshot_count = connection.execute(
+                    """
+                    SELECT COUNT(*)
+                    FROM raw_snapshots
+                    WHERE run_id = ?
+                    """,
+                    (failed_run["run_id"],),
+                ).fetchone()[0]
+
+            self.assertEqual(failed_run["status"], "failed")
+            self.assertIn("legacy overrides broken", failed_run["summary_json"])
+            self.assertEqual(official_strength, 3)
+            self.assertEqual(merged_strength, 3)
+            self.assertEqual(failed_change_count, 0)
+            self.assertEqual(failed_snapshot_count, 0)
+
     def test_sync_wiki_index_and_detail_merges_into_cards(self) -> None:
         # 测试官方基础数据和维基索引/详情页面的合并逻辑，包括卡片字段更新、变更跟踪等。
         official_body, official_base_data = build_official_base_data()
