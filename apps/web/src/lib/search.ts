@@ -1,5 +1,6 @@
 import type {
   CardCatalogItem,
+  CardSortOption,
   CatalogFacets,
   CardViewModel,
   CostTier,
@@ -26,7 +27,9 @@ export function createEmptyCatalogFacets(): CatalogFacets {
   };
 }
 
-export function createDefaultFilters(facets: CatalogFacets = createEmptyCatalogFacets()): FilterState {
+export function createDefaultFilters(
+  facets: CatalogFacets = createEmptyCatalogFacets(),
+): FilterState {
   return {
     query: '',
     selectedFactions: [],
@@ -65,7 +68,7 @@ export function buildCardViewModels(items: CardCatalogItem[]): CardViewModel[] {
       strength,
       intelligence,
       skillTags,
-      // 本地小图优先，缺图时再回退接口里的远程图，避免重复下载已经落地的资源。
+      // 本地小图优先，缺图时再回退远程地址，避免重复下载已经落地的资源。
       localImageUrl: buildLocalImageUrl(item.cardCode),
       remoteImageUrl: item.imageUrl ?? '',
       flavorText,
@@ -132,11 +135,25 @@ export function filterCards(cards: CardViewModel[], filters: FilterState): CardV
   });
 }
 
-export function sortCardsForDisplay(cards: CardViewModel[]): CardViewModel[] {
-  return [...cards].sort(compareCardOrder);
+export function sortCardsForDisplay(
+  cards: CardViewModel[],
+  sortOption: CardSortOption = 'cardCode',
+): CardViewModel[] {
+  return [...cards].sort((left, right) => compareCardOrder(left, right, sortOption));
 }
 
-function compareCardOrder(left: CardViewModel, right: CardViewModel): number {
+function compareCardOrder(
+  left: CardViewModel,
+  right: CardViewModel,
+  sortOption: CardSortOption,
+): number {
+  if (sortOption !== 'cardCode') {
+    const metricDiff = compareBySortOption(left, right, sortOption);
+    if (metricDiff !== 0) {
+      return metricDiff;
+    }
+  }
+
   const exRankDiff = getExRank(left.cardCode) - getExRank(right.cardCode);
   if (exRankDiff !== 0) {
     return exRankDiff;
@@ -150,6 +167,24 @@ function compareCardOrder(left: CardViewModel, right: CardViewModel): number {
 
 function getExRank(cardCode: string): number {
   return cardCode.startsWith('EX') ? 1 : 0;
+}
+
+function compareBySortOption(
+  left: CardViewModel,
+  right: CardViewModel,
+  sortOption: CardSortOption,
+): number {
+  switch (sortOption) {
+    case 'cost':
+      return right.cost - left.cost;
+    case 'strength':
+      return right.strength - left.strength;
+    case 'intelligence':
+      return right.intelligence - left.intelligence;
+    case 'cardCode':
+    default:
+      return 0;
+  }
 }
 
 function buildLocalImageUrl(cardCode: string): string {
@@ -177,7 +212,7 @@ function matchesQuery(card: CardViewModel, query: string): boolean {
 
 function extractFragments(query: string): string[] {
   return query
-    .split(/[\s,，、/]+/)
+    .split(/[\s\u3000,，、/]+/)
     .map((fragment) => fragment.trim())
     .filter(Boolean);
 }
@@ -202,7 +237,10 @@ function buildHaystack(card: CardViewModel): string {
 }
 
 function normalizeText(value: string): string {
-  return value.toLowerCase().replace(/\s+/g, '').replace(/[，。、“”‘’！？!?:：]/g, '');
+  return value
+    .toLowerCase()
+    .replace(/[\s\u3000]+/g, '')
+    .replace(/[，。、"'“”‘’！!？?:：]/g, '');
 }
 
 function inRange(value: number, range: StatRange): boolean {
@@ -233,6 +271,7 @@ function buildSearchTokens(params: {
     params.cardType,
     params.rarity,
     params.unitType,
+    ...unitTypeAliases(params.unitType),
     ...params.skillTags,
     params.stratName,
     params.stratCaption,
@@ -246,8 +285,28 @@ function buildSearchTokens(params: {
     tokens.push('高知力');
   }
   if (params.cost >= 3.5) {
-    tokens.push('高コスト');
+    tokens.push('高成本');
+  }
+  if (params.cost <= 2) {
+    tokens.push('低成本');
   }
 
   return Array.from(new Set(tokens.filter(Boolean)));
+}
+
+function unitTypeAliases(unitType: string): string[] {
+  switch (unitType) {
+    case '騎兵':
+      return ['骑兵', '高机动'];
+    case '槍兵':
+      return ['枪兵'];
+    case '弓兵':
+      return ['弓兵', '远程'];
+    case '剣豪':
+      return ['剑豪', '近战'];
+    case '鉄砲隊':
+      return ['铁炮队', '铁炮', '火力'];
+    default:
+      return [];
+  }
 }

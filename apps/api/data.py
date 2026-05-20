@@ -40,6 +40,7 @@ SQLITE_BUSY_TIMEOUT_MS = 5_000
 STALE_SYNC_RUN_TIMEOUT = timedelta(hours=6)
 ORPHAN_SNAPSHOT_GRACE_PERIOD = timedelta(minutes=10)
 FAILED_CARD_CODES_SAMPLE_LIMIT = 20
+SYNC_WORK_SAVEPOINT = "sync_work"
 STRAT_EFFECT_TABLE_HEADERS = (
     "カテゴリ",
     "士気",
@@ -345,6 +346,7 @@ class CardDatabase:
                 mode=mode,
                 started_at=started_at,
             )
+            self._begin_sync_work(connection)
 
             try:
                 body_text, base_data = fetch_official_base_payload(stats=fetch_stats)
@@ -408,6 +410,7 @@ class CardDatabase:
                         orphan_cleanup_count=cleanup_count,
                     )
                     self._finish_sync_run(connection, result)
+                    self._finish_sync_work(connection)
                     return result
 
                 lookup = build_official_lookup_tables(base_data)
@@ -513,8 +516,10 @@ class CardDatabase:
                     orphan_cleanup_count=cleanup_count,
                 )
                 self._finish_sync_run(connection, result)
+                self._finish_sync_work(connection)
                 return result
             except Exception as exc:
+                self._rollback_sync_work(connection)
                 cleanup_count = self._cleanup_orphan_snapshot_files(connection)
                 self._mark_sync_run_failed(
                     connection,
@@ -542,6 +547,7 @@ class CardDatabase:
                 mode=mode,
                 started_at=started_at,
             )
+            self._begin_sync_work(connection)
 
             try:
                 with _create_wiki_fetch_session() as session:
@@ -613,6 +619,7 @@ class CardDatabase:
                         summary="wiki 全卡索引未变化，已跳过映射更新。",
                     )
                     self._finish_sync_run(connection, result)
+                    self._finish_sync_work(connection)
                     return result
 
                 existing_rows = self._fetch_table_by_card_code(connection, "wiki_cards")
@@ -716,8 +723,10 @@ class CardDatabase:
                     orphan_cleanup_count=cleanup_count,
                 )
                 self._finish_sync_run(connection, result)
+                self._finish_sync_work(connection)
                 return result
             except Exception as exc:
+                self._rollback_sync_work(connection)
                 cleanup_count = self._cleanup_orphan_snapshot_files(connection)
                 self._mark_sync_run_failed(
                     connection,
@@ -753,6 +762,7 @@ class CardDatabase:
                 mode=mode,
                 started_at=started_at,
             )
+            self._begin_sync_work(connection)
 
             try:
                 target_rows = self._fetch_wiki_detail_targets(connection, card_codes)
@@ -897,6 +907,7 @@ class CardDatabase:
                 mode=mode,
                 started_at=started_at,
             )
+            self._begin_sync_work(connection)
 
             error_count = 0
             retry_count = 0
@@ -985,8 +996,10 @@ class CardDatabase:
                     orphan_cleanup_count=cleanup_count,
                 )
                 self._finish_sync_run(connection, result)
+                self._finish_sync_work(connection)
                 return result
             except Exception as exc:
+                self._rollback_sync_work(connection)
                 cleanup_count = self._cleanup_orphan_snapshot_files(connection)
                 self._mark_sync_run_failed(
                     connection,
@@ -1911,6 +1924,17 @@ class CardDatabase:
             ],
         )
         return len(rows)
+
+    def _begin_sync_work(self, connection: sqlite3.Connection) -> None:
+        connection.execute(f"SAVEPOINT {SYNC_WORK_SAVEPOINT}")
+
+    def _finish_sync_work(self, connection: sqlite3.Connection) -> None:
+        connection.execute(f"RELEASE SAVEPOINT {SYNC_WORK_SAVEPOINT}")
+
+    def _rollback_sync_work(self, connection: sqlite3.Connection) -> None:
+        # 保留 sync_runs 的 failed 记录，但撤回本次同步已经写入的业务数据。
+        connection.execute(f"ROLLBACK TO SAVEPOINT {SYNC_WORK_SAVEPOINT}")
+        connection.execute(f"RELEASE SAVEPOINT {SYNC_WORK_SAVEPOINT}")
 
     def _cleanup_orphan_snapshot_files(self, connection: sqlite3.Connection) -> int:
         known_paths = {

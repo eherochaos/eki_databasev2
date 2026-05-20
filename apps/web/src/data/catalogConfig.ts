@@ -1,8 +1,8 @@
 import type { CostTier } from '../types';
 
-export const SEARCH_PLACEHOLDER = '试试："蒼 騎兵" 或 "高知力 火計"';
+export const SEARCH_PLACEHOLDER = '试试："蒼 騎兵" 或 "高知力"';
 
-export const EXAMPLE_QUERIES = ['蒼 騎兵', '高知力 火計'];
+export const EXAMPLE_QUERIES = ['蒼 騎兵', '高知力'];
 
 export const COST_OPTIONS: { value: CostTier; label: string; helper: string }[] = [
   { value: 'all', label: '全部', helper: '不过滤成本' },

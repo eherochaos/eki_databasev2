@@ -4,6 +4,10 @@ export type UnitType = string;
 
 export type CostTier = 'all' | 'low' | 'mid' | 'high';
 
+export type CardSortOption = 'cardCode' | 'cost' | 'strength' | 'intelligence';
+
+export type CardDensity = 'standard' | 'compact';
+
 export type StatRange = [number, number];
 
 export interface CardCatalogItem {
