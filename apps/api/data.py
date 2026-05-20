@@ -94,15 +94,15 @@ def _create_wiki_fetch_session() -> Any:
     return _get_wiki_runtime()["WikiFetchSession"]()
 
 
-def _fetch_wiki_page_html(*args: Any, **kwargs: Any) -> str:
+def fetch_wiki_page_html(*args: Any, **kwargs: Any) -> str:
     return _get_wiki_runtime()["fetch_wiki_page_html"](*args, **kwargs)
 
 
-def _parse_wiki_detail_html(*args: Any, **kwargs: Any) -> Any:
+def parse_wiki_detail_html(*args: Any, **kwargs: Any) -> Any:
     return _get_wiki_runtime()["parse_wiki_detail_html"](*args, **kwargs)
 
 
-def _parse_wiki_index_html(*args: Any, **kwargs: Any) -> Any:
+def parse_wiki_index_html(*args: Any, **kwargs: Any) -> Any:
     return _get_wiki_runtime()["parse_wiki_index_html"](*args, **kwargs)
 
 
@@ -551,7 +551,7 @@ class CardDatabase:
 
             try:
                 with _create_wiki_fetch_session() as session:
-                    html = _fetch_wiki_page_html(
+                    html = fetch_wiki_page_html(
                         _wiki_index_url(),
                         session=session,
                     )
@@ -576,7 +576,7 @@ class CardDatabase:
                     semantic_hash=None,
                     content_type="text/html",
                 )
-                entries = _parse_wiki_index_html(html)
+                entries = parse_wiki_index_html(html)
                 semantic_hash = _build_wiki_index_semantic_hash(entries)
                 self._update_raw_snapshot_semantic_hash(
                     connection,
@@ -775,7 +775,7 @@ class CardDatabase:
                 for previous_row in target_rows:
                     wiki_url = previous_row["wiki_url"]
                     card_code = previous_row["card_code"]
-                    html = _fetch_wiki_page_html(wiki_url)
+                    html = fetch_wiki_page_html(wiki_url)
                     snapshot_path, body_hash = save_text_snapshot(
                         self.raw_dir,
                         source="wiki",
@@ -797,7 +797,7 @@ class CardDatabase:
                         semantic_hash=None,
                         content_type="text/html",
                     )
-                    detail = _parse_wiki_detail_html(html, wiki_url=wiki_url)
+                    detail = parse_wiki_detail_html(html, wiki_url=wiki_url)
                     semantic_hash = _build_wiki_detail_semantic_hash(detail)
                     self._update_raw_snapshot_semantic_hash(
                         connection,
@@ -1028,7 +1028,7 @@ class CardDatabase:
         snapshot_saved = False
 
         try:
-            html = _fetch_wiki_page_html(wiki_url, session=session)
+            html = fetch_wiki_page_html(wiki_url, session=session)
             snapshot_path, body_hash = save_text_snapshot(
                 self.raw_dir,
                 source="wiki",
@@ -1051,7 +1051,7 @@ class CardDatabase:
                 content_type="text/html",
             )
             snapshot_saved = True
-            detail = _parse_wiki_detail_html(html, wiki_url=wiki_url)
+            detail = parse_wiki_detail_html(html, wiki_url=wiki_url)
             semantic_hash = _build_wiki_detail_semantic_hash(detail)
             self._update_raw_snapshot_semantic_hash(
                 connection,
