@@ -907,6 +907,7 @@ class CardDatabase:
                 mode=mode,
                 started_at=started_at,
             )
+            self._begin_sync_work(connection)
 
             error_count = 0
             retry_count = 0
