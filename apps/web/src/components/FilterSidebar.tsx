@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react';
 import type { CostTier, Faction, FilterState, StatRange, UnitType } from '../types';
 
 interface FilterSidebarProps {
@@ -7,7 +8,11 @@ interface FilterSidebarProps {
   costRange: StatRange;
   strengthBounds: StatRange;
   intelligenceBounds: StatRange;
+  factionCounts: Record<string, number>;
+  unitTypeCounts: Record<string, number>;
+  costCounts: Record<CostTier, number>;
   filters: FilterState;
+  hasActiveFilters: boolean;
   onToggleFaction: (faction: Faction) => void;
   onToggleUnitType: (unitType: UnitType) => void;
   onCostChange: (cost: CostTier) => void;
@@ -16,6 +21,8 @@ interface FilterSidebarProps {
   onReset: () => void;
 }
 
+type SectionKey = 'factions' | 'unitTypes' | 'cost' | 'strength' | 'intelligence';
+
 export function FilterSidebar({
   factions,
   unitTypes,
@@ -23,7 +30,11 @@ export function FilterSidebar({
   costRange,
   strengthBounds,
   intelligenceBounds,
+  factionCounts,
+  unitTypeCounts,
+  costCounts,
   filters,
+  hasActiveFilters,
   onToggleFaction,
   onToggleUnitType,
   onCostChange,
@@ -31,197 +42,365 @@ export function FilterSidebar({
   onIntelligenceRangeChange,
   onReset,
 }: FilterSidebarProps) {
-  return (
-    <aside className="flex h-full flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-[#fffdfa] shadow-[0_16px_48px_rgba(15,23,42,0.08)]">
-      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-sky-700">Filter Panel</p>
-          <h2 className="mt-1 font-['Noto_Serif_SC','STZhongsong','KaiTi',serif] text-xl font-bold text-slate-900">
-            条件筛选
-          </h2>
-        </div>
+  const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>({
+    factions: true,
+    unitTypes: true,
+    cost: true,
+    strength: true,
+    intelligence: true,
+  });
 
-        <button
-          type="button"
-          onClick={onReset}
-          className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 transition hover:border-orange-300 hover:text-orange-600"
-        >
-          重置
-        </button>
+  function toggleSection(key: SectionKey) {
+    setOpenSections((current) => ({
+      ...current,
+      [key]: !current[key],
+    }));
+  }
+
+  return (
+    <aside className="flex h-full flex-col overflow-hidden rounded-[24px] border border-stone-200/80 bg-[#fffdfa] shadow-[0_12px_28px_rgba(15,23,42,0.06)]">
+      <div className="border-b border-stone-200/80 px-4 py-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-sky-700">
+              Filters
+            </p>
+            <h2 className="mt-1 text-lg font-semibold tracking-tight text-slate-900">
+              筛选条件
+            </h2>
+            <p className="mt-1 text-xs leading-5 text-slate-500">
+              优先收窄范围，再去主卡区快速扫目标卡。
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onReset}
+            disabled={!hasActiveFilters}
+            className="rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 transition hover:border-orange-300 hover:text-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-200 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            重置筛选
+          </button>
+        </div>
       </div>
 
-      <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
-        <section className="space-y-3">
-          <header className="space-y-1">
-            <h3 className="text-sm font-semibold text-slate-800">阵营</h3>
-            <p className="text-xs text-slate-500">按真实势力缩小目录范围。</p>
-          </header>
-          <div className="grid grid-cols-3 gap-2">
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+        <FilterSection
+          title="势力"
+          description="按真实阵营快速收窄目录范围。"
+          summary={`${filters.selectedFactions.length || '全部'} 项`}
+          open={openSections.factions}
+          onToggle={() => toggleSection('factions')}
+        >
+          <div className="space-y-2">
             {factions.map((faction) => {
               const selected = filters.selectedFactions.includes(faction);
               return (
-                <button
+                <FilterRow
                   key={faction}
-                  type="button"
+                  selected={selected}
+                  label={faction}
+                  helper="阵营筛选"
+                  count={factionCounts[faction] ?? 0}
+                  tone="sky"
                   onClick={() => onToggleFaction(faction)}
-                  className={`rounded-2xl px-3 py-3 text-sm font-semibold transition ${
-                    selected
-                      ? 'border border-transparent bg-sky-700 text-white shadow-[0_14px_30px_rgba(3,105,161,0.28)]'
-                      : 'border border-slate-200 bg-white text-slate-700 hover:border-sky-200 hover:text-sky-700'
-                  }`}
-                >
-                  {faction}
-                </button>
+                />
               );
             })}
           </div>
-        </section>
+        </FilterSection>
 
-        <section className="space-y-3">
-          <header className="space-y-1">
-            <h3 className="text-sm font-semibold text-slate-800">兵种</h3>
-            <p className="text-xs text-slate-500">使用真实兵种标签快速筛选。</p>
-          </header>
+        <FilterSection
+          title="兵种"
+          description="整行可点，减少在列表里找同类卡的来回切换。"
+          summary={`${filters.selectedUnitTypes.length || '全部'} 项`}
+          open={openSections.unitTypes}
+          onToggle={() => toggleSection('unitTypes')}
+        >
           <div className="space-y-2">
             {unitTypes.map((unitType) => {
               const selected = filters.selectedUnitTypes.includes(unitType);
               return (
-                <label
+                <FilterRow
                   key={unitType}
-                  className={`flex cursor-pointer items-center justify-between rounded-2xl border px-3 py-2.5 transition ${
-                    selected
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-200'
-                  }`}
-                >
-                  <div>
-                    <p className="text-sm font-medium">{unitType}</p>
-                    <p className="text-xs text-slate-400">{helperForUnitType(unitType)}</p>
-                  </div>
-                  <input
-                    checked={selected}
-                    onChange={() => onToggleUnitType(unitType)}
-                    type="checkbox"
-                    className="h-4 w-4 rounded border-slate-300 text-emerald-500 focus:ring-emerald-200"
-                  />
-                </label>
+                  selected={selected}
+                  label={unitType}
+                  helper={helperForUnitType(unitType)}
+                  count={unitTypeCounts[unitType] ?? 0}
+                  tone="emerald"
+                  onClick={() => onToggleUnitType(unitType)}
+                />
               );
             })}
           </div>
-        </section>
+        </FilterSection>
 
-        <section className="space-y-3">
-          <header className="space-y-1">
-            <h3 className="text-sm font-semibold text-slate-800">成本</h3>
-            <p className="text-xs text-slate-500">
-              用轻量 / 中坚 / 核心快速切战术曲线。当前范围 {costRange[0].toFixed(1)} - {costRange[1].toFixed(1)}
-            </p>
-          </header>
-          <div className="grid grid-cols-2 gap-2">
-            {costOptions.map((option) => {
-              const selected = filters.selectedCost === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => onCostChange(option.value)}
-                  className={`rounded-2xl border px-3 py-3 text-left transition ${
-                    selected
-                      ? 'border-orange-300 bg-orange-50 text-orange-700'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-orange-200'
-                  }`}
-                >
-                  <p className="text-sm font-semibold">{option.label}</p>
-                  <p className="mt-1 text-xs text-slate-400">{option.helper}</p>
-                </button>
-              );
-            })}
+        <FilterSection
+          title="成本"
+          description={`目录成本范围 ${costRange[0].toFixed(1)} - ${costRange[1].toFixed(1)}`}
+          summary={findSelectedCostLabel(costOptions, filters.selectedCost)}
+          open={openSections.cost}
+          onToggle={() => toggleSection('cost')}
+        >
+          <div className="space-y-2">
+            {costOptions.map((option) => (
+              <FilterRow
+                key={option.value}
+                selected={filters.selectedCost === option.value}
+                label={option.label}
+                helper={option.helper}
+                count={costCounts[option.value] ?? 0}
+                tone="orange"
+                onClick={() => onCostChange(option.value)}
+              />
+            ))}
           </div>
-        </section>
+        </FilterSection>
 
-        <StatRangeBlock
+        <FilterSection
           title="武力"
-          hint="优先找正面压制与前排输出。"
-          bounds={strengthBounds}
-          range={filters.strengthRange}
-          onChange={onStrengthRangeChange}
-          accentClassName="text-orange-600"
-        />
+          description="更清楚地锁定前排压制与正面交换强度。"
+          summary={`${filters.strengthRange[0]} - ${filters.strengthRange[1]}`}
+          open={openSections.strength}
+          onToggle={() => toggleSection('strength')}
+        >
+          <RangePanel
+            bounds={strengthBounds}
+            range={filters.strengthRange}
+            accentTone="orange"
+            onChange={onStrengthRangeChange}
+          />
+        </FilterSection>
 
-        <StatRangeBlock
+        <FilterSection
           title="知力"
-          hint="优先找谋略控制与后排策应。"
-          bounds={intelligenceBounds}
-          range={filters.intelligenceRange}
-          onChange={onIntelligenceRangeChange}
-          accentClassName="text-emerald-600"
-        />
+          description="更快定位谋略控制、后排策应与高知力组件。"
+          summary={`${filters.intelligenceRange[0]} - ${filters.intelligenceRange[1]}`}
+          open={openSections.intelligence}
+          onToggle={() => toggleSection('intelligence')}
+        >
+          <RangePanel
+            bounds={intelligenceBounds}
+            range={filters.intelligenceRange}
+            accentTone="sky"
+            onChange={onIntelligenceRangeChange}
+          />
+        </FilterSection>
       </div>
     </aside>
   );
 }
 
-interface StatRangeBlockProps {
+interface FilterSectionProps {
   title: string;
-  hint: string;
+  description: string;
+  summary: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}
+
+function FilterSection({
+  title,
+  description,
+  summary,
+  open,
+  onToggle,
+  children,
+}: FilterSectionProps) {
+  return (
+    <section className="rounded-[20px] border border-stone-200/80 bg-white/88">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="flex w-full items-start justify-between gap-3 rounded-[20px] px-4 py-3 text-left transition hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-sky-200"
+      >
+        <div>
+          <p className="text-sm font-semibold text-slate-800">{title}</p>
+          <p className="mt-1 text-xs leading-5 text-slate-500">{description}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500">
+            {summary}
+          </span>
+          <span
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-full border border-stone-200 text-slate-400 transition ${
+              open ? 'rotate-180' : ''
+            }`}
+            aria-hidden="true"
+          >
+            ˅
+          </span>
+        </div>
+      </button>
+
+      {open ? <div className="border-t border-stone-100 px-3 pb-3 pt-2">{children}</div> : null}
+    </section>
+  );
+}
+
+interface FilterRowProps {
+  label: string;
+  helper: string;
+  count: number;
+  selected: boolean;
+  tone: 'sky' | 'emerald' | 'orange';
+  onClick: () => void;
+}
+
+function FilterRow({ label, helper, count, selected, tone, onClick }: FilterRowProps) {
+  const toneClass = getToneClass(tone, selected);
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={`flex w-full items-center justify-between gap-3 rounded-[16px] border px-3 py-2.5 text-left transition focus:outline-none focus:ring-2 focus:ring-offset-1 ${toneClass}`}
+    >
+      <div className="flex min-w-0 items-start gap-3">
+        <span
+          className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold ${
+            selected
+              ? 'border-current bg-white/80 text-current'
+              : 'border-stone-200 bg-stone-50 text-slate-400'
+          }`}
+          aria-hidden="true"
+        >
+          {selected ? '✓' : '·'}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{label}</p>
+          <p className={`truncate text-xs ${selected ? 'text-current/70' : 'text-slate-500'}`}>
+            {helper}
+          </p>
+        </div>
+      </div>
+
+      <span
+        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+          selected ? 'bg-white/85 text-current' : 'bg-stone-100 text-slate-500'
+        }`}
+      >
+        {count}
+      </span>
+    </button>
+  );
+}
+
+interface RangePanelProps {
   bounds: StatRange;
   range: StatRange;
-  accentClassName: string;
+  accentTone: 'sky' | 'orange';
   onChange: (range: StatRange) => void;
 }
 
-function StatRangeBlock({ title, hint, bounds, range, accentClassName, onChange }: StatRangeBlockProps) {
+function RangePanel({ bounds, range, accentTone, onChange }: RangePanelProps) {
+  const accentClass = accentTone === 'orange' ? 'text-orange-700' : 'text-sky-700';
+  const rangeAccent = accentTone === 'orange' ? 'accent-orange-500' : 'accent-sky-600';
+
   return (
-    <section className="space-y-3">
-      <header className="space-y-1">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-          <span className={`text-sm font-semibold ${accentClassName}`}>
+    <div className="space-y-3 rounded-[18px] border border-stone-200/80 bg-stone-50/60 px-3 py-3">
+      <div className="flex items-center justify-between rounded-[14px] bg-white px-3 py-2">
+        <div>
+          <p className="text-xs font-medium text-slate-500">当前范围</p>
+          <p className={`mt-1 text-sm font-semibold ${accentClass}`}>
             {range[0]} - {range[1]}
-          </span>
+          </p>
         </div>
-        <p className="text-xs text-slate-500">{hint}</p>
-      </header>
-
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white px-3 py-3">
-        <div>
-          <div className="mb-1 flex items-center justify-between text-xs text-slate-400">
-            <span>最小值</span>
-            <span>{range[0]}</span>
-          </div>
-          <input
-            type="range"
-            min={bounds[0]}
-            max={bounds[1]}
-            value={range[0]}
-            onChange={(event) => onChange([Number(event.target.value), range[1]])}
-            className="w-full accent-sky-600"
-          />
-        </div>
-
-        <div>
-          <div className="mb-1 flex items-center justify-between text-xs text-slate-400">
-            <span>最大值</span>
-            <span>{range[1]}</span>
-          </div>
-          <input
-            type="range"
-            min={bounds[0]}
-            max={bounds[1]}
-            value={range[1]}
-            onChange={(event) => onChange([range[0], Number(event.target.value)])}
-            className="w-full accent-orange-500"
-          />
+        <div className="text-right text-xs text-slate-400">
+          <p>最小 {bounds[0]}</p>
+          <p>最大 {bounds[1]}</p>
         </div>
       </div>
-    </section>
+
+      <RangeSlider
+        label="最小值"
+        bounds={bounds}
+        value={range[0]}
+        accentClassName={rangeAccent}
+        onChange={(value) => onChange([value, range[1]])}
+      />
+
+      <RangeSlider
+        label="最大值"
+        bounds={bounds}
+        value={range[1]}
+        accentClassName={rangeAccent}
+        onChange={(value) => onChange([range[0], value])}
+      />
+    </div>
   );
+}
+
+interface RangeSliderProps {
+  label: string;
+  bounds: StatRange;
+  value: number;
+  accentClassName: string;
+  onChange: (value: number) => void;
+}
+
+function RangeSlider({ label, bounds, value, accentClassName, onChange }: RangeSliderProps) {
+  return (
+    <div className="rounded-[14px] bg-white px-3 py-2.5">
+      <div className="mb-2 flex items-center justify-between text-xs">
+        <span className="font-medium text-slate-500">{label}</span>
+        <span className="font-semibold text-slate-700">{value}</span>
+      </div>
+      <input
+        type="range"
+        min={bounds[0]}
+        max={bounds[1]}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className={`w-full ${accentClassName}`}
+      />
+      <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+        <span>{bounds[0]}</span>
+        <span>{bounds[1]}</span>
+      </div>
+    </div>
+  );
+}
+
+function findSelectedCostLabel(
+  costOptions: { value: CostTier; label: string; helper: string }[],
+  selectedCost: CostTier,
+): string {
+  return costOptions.find((option) => option.value === selectedCost)?.label ?? '全部';
+}
+
+function getToneClass(tone: FilterRowProps['tone'], selected: boolean): string {
+  if (selected) {
+    switch (tone) {
+      case 'sky':
+        return 'border-sky-300 bg-sky-50 text-sky-800 hover:border-sky-400 focus:ring-sky-200';
+      case 'emerald':
+        return 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:border-emerald-400 focus:ring-emerald-200';
+      case 'orange':
+        return 'border-orange-300 bg-orange-50 text-orange-800 hover:border-orange-400 focus:ring-orange-200';
+      default:
+        return 'border-slate-300 bg-slate-50 text-slate-800 focus:ring-slate-200';
+    }
+  }
+
+  switch (tone) {
+    case 'sky':
+      return 'border-stone-200 bg-white text-slate-700 hover:border-sky-200 hover:bg-sky-50/60 focus:ring-sky-200';
+    case 'emerald':
+      return 'border-stone-200 bg-white text-slate-700 hover:border-emerald-200 hover:bg-emerald-50/60 focus:ring-emerald-200';
+    case 'orange':
+      return 'border-stone-200 bg-white text-slate-700 hover:border-orange-200 hover:bg-orange-50/60 focus:ring-orange-200';
+    default:
+      return 'border-stone-200 bg-white text-slate-700 focus:ring-slate-200';
+  }
 }
 
 function helperForUnitType(unitType: UnitType): string {
   switch (unitType) {
     case '騎兵':
-      return '机动切入';
+      return '高机动切入';
     case '槍兵':
       return '正面顶线';
     case '弓兵':
